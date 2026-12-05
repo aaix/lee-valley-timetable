@@ -192,7 +192,7 @@ def stitch_all(sessions: list[Session]) -> list[Session]:
 
 date = todays_date()
 for _ in range(7):
-    page = fetch_page(date=datetime.date(year=2026, month=12, day=7))
+    page = fetch_page(date=date)
     tables = find_tables(page)
 
     ice_skating = tables["Ice Skating"]
