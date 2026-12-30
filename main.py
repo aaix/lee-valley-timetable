@@ -64,6 +64,11 @@ def parse_time(time: str) -> datetime.time:
     hour, minute = time.strip().split(":")
     return datetime.time(hour=int(hour), minute=int(minute))
 
+def parse_location(txt: str, section_aware: bool = False) -> str:
+    if section_aware:
+        return txt
+    return txt.split("Section")[0]
+
 
 
 
@@ -82,7 +87,7 @@ def parse_session(row: bs4.Tag) -> Session:
     return Session(
         time=parse_timeslot(elem_text_only(time)),
         title=elem_text_only(session),
-        location=elem_text_only(location),
+        location=parse_location(elem_text_only(location)),
         spaces=str(spaces)
     )
     
@@ -195,10 +200,12 @@ for _ in range(7):
     page = fetch_page(date=date)
     tables = find_tables(page)
 
-    ice_skating = tables["Ice Skating"]
-    print(f"ICE ON {date}")
-    for s in stitch_all(ice_skating.sessions):
-        print(s)
+    if (ice_skating := tables.get("Ice Skating")):
+        print(f"ICE ON {date}")
+        for s in stitch_all(ice_skating.sessions):
+            print(s)
+    else:
+        print(f"NO ICE ON {date}")
 
     date += datetime.timedelta(days=1)
 
