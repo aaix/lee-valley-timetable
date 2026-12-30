@@ -9,6 +9,7 @@ import datetime
 from zoneinfo import ZoneInfo
 
 import bs4
+import ics
 from bs4 import BeautifulSoup
 
 
@@ -37,6 +38,9 @@ class Session:
         else:
             time = "??????"
         return f"{time} {self.title} - {self.location}"
+
+    def make_uid(self, date: datetime.date) -> str:
+        return f"{date}-{self.title}-{self.time}-{self.location}".lower()
 
 @dataclass
 class Time:
@@ -196,7 +200,10 @@ def stitch_all(sessions: list[Session]) -> list[Session]:
     return sorted(stitched, key=lambda s: s.time.start if s.time else datetime.time())
 
 date = todays_date()
-for _ in range(7):
+cal = ics.Calendar()
+
+for _ in range(14):
+
     page = fetch_page(date=date)
     tables = find_tables(page)
 
@@ -204,8 +211,22 @@ for _ in range(7):
         print(f"ICE ON {date}")
         for s in stitch_all(ice_skating.sessions):
             print(s)
+            if not s.time:
+                continue
+            e = ics.Event(
+                uid=s.make_uid(date),
+                name=s.title,
+                begin=datetime.datetime.combine(date, s.time.start),
+                end=datetime.datetime.combine(date, s.time.end),
+                description=s.location,
+            )
+            cal.events.add(e)
+
     else:
         print(f"NO ICE ON {date}")
 
     date += datetime.timedelta(days=1)
+
+with open("leevalley.ics", "w+") as f:
+    f.writelines(cal.serialize_iter())
 
