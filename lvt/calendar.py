@@ -21,5 +21,5 @@ class CalHelper():
         )
         self.ics.events.add(e)
 
-    def serialise(self) -> Iterable[str]:
-        return self.ics.serialize_iter()
+    def serialise(self) -> str:
+        return self.ics.serialize()

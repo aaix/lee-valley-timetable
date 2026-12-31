@@ -1,35 +1,66 @@
 import datetime
+import argparse
+import io
 from zoneinfo import ZoneInfo
 
 import lvt
 from lvt.calendar import CalHelper
 
 
+parser = argparse.ArgumentParser(
+    prog="Lee Valley timetable scraper",
+    description="Scrape the timetable and build a ics file that can be uploaded to R2",
+    epilog="Can also be used as a module",
+)
+
+parser.add_argument("-d", "--days", help="The number of days into the future to scrape", type=int, dest="days")
+parser.add_argument("-f", "--file", help="The ics filename e.g. 'timetable.ics'", type=str, dest="filename")
+
+
 def todays_date() -> datetime.date:
     return datetime.datetime.now(ZoneInfo("Europe/London")).date()
 
 
-date = todays_date()
-cal = CalHelper()
+def build_timetable(days: int) -> CalHelper:
 
-for _ in range(3):
+    date = todays_date()
+    cal = CalHelper()
 
-    page = lvt.fetch_page(date=date)
-    tables = lvt.find_tables(page)
+    for _ in range(days):
 
-    if (ice_skating := tables.get("Ice Skating")):
-        print(f"ICE ON {date}")
-        for s in lvt.stitch_all(ice_skating.sessions):
-            print(s)
-            if not s.time:
-                continue
-            cal.add_event(date, s)
+        page = lvt.fetch_page(date=date)
+        tables = lvt.find_tables(page)
 
-    else:
-        print(f"NO ICE ON {date}")
+        if (ice_skating := tables.get("Ice Skating")):
+            print(f"ICE ON {date}")
+            for s in lvt.stitch_all(ice_skating.sessions):
+                if not s.time:
+                    print("Skipping", s)
+                    continue
+                cal.add_event(date, s)
 
-    date += datetime.timedelta(days=1)
+        else:
+            print(f"NO ICE ON {date}")
 
-with open("leevalley.ics", "w+") as f:
-    f.writelines(cal.serialise())
+        date += datetime.timedelta(days=1)
 
+    return cal
+
+
+def upload_cal(cal: CalHelper, filename: str):
+    from lvt import cloud
+    cloud.put_file(
+        "lee-valley-timetable",
+        filename,
+        io.BytesIO(cal.serialise().encode(encoding="utf-8")),
+        "text/calendar"
+    )
+
+if __name__ == "__main__":
+    args = parser.parse_args()
+
+    days = args.days
+    filename = args.filename
+
+    cal = build_timetable(days)
+    upload_cal(cal, filename)
