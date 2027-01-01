@@ -13,7 +13,7 @@
             "console": "integratedTerminal",
             "cwd": "",
             "envFile": "${workspaceFolder}/.env",
-            "args": ["--file", "test1.ics", "--days", "3"]
+            "args": ["--file", "debug", "--days", "3"]
         }
     ]
 }

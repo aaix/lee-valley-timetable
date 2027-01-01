@@ -21,10 +21,12 @@ def todays_date() -> datetime.date:
     return datetime.datetime.now(ZoneInfo("Europe/London")).date()
 
 
-def build_timetable(days: int) -> CalHelper:
+def build_timetable(days: int) -> tuple[tuple[str, CalHelper], ...]:
 
     date = todays_date()
-    cal = CalHelper()
+    all_events = CalHelper()
+    public_events = CalHelper()
+    patch_events = CalHelper()
 
     for _ in range(days):
 
@@ -37,14 +39,25 @@ def build_timetable(days: int) -> CalHelper:
                 if not s.time:
                     print("Skipping", s)
                     continue
-                cal.add_event(date, s)
+
+
+                all_events.add_event(date, s)
+
+                if "patch" in s.title.lower():
+                    patch_events.add_event(date, s)
+                else:
+                    public_events.add_event(date, s)
 
         else:
             print(f"NO ICE ON {date}")
 
         date += datetime.timedelta(days=1)
 
-    return cal
+    return (
+        ("all", all_events),
+        ("public", public_events),
+        ("patch", patch_events),    
+    )
 
 
 def upload_cal(cal: CalHelper, filename: str):
@@ -62,5 +75,6 @@ if __name__ == "__main__":
     days = args.days
     filename = args.filename
 
-    cal = build_timetable(days)
-    upload_cal(cal, filename)
+    cals = build_timetable(days)
+    for subname, cal in cals:
+        upload_cal(cal, f"{filename}-{subname}.ics")
