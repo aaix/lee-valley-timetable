@@ -1,4 +1,7 @@
 #!/bin/bash
+
+# single set up, doesnt add secrets or iam role (secret read per secret + run job)
+
 gcloud builds submit --tag gcr.io/${PROJECT_ID}/lvt-scheduled .
 
 gcloud run jobs create lvt-scheduled \

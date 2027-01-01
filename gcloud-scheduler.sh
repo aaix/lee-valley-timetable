@@ -1,4 +1,7 @@
 #!/bin/bash
+
+# only run once to create scheduled
+
 gcloud scheduler jobs create http lvt-scheduled-hourly \
   --location=europe-west2 \
   --schedule="0 * * * *" \
